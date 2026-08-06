@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyber AI Lab: Chatbot Master 🤖⚡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Mitr:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Mitr', 'Inter', sans-serif;
+            background-color: #0F172A; /* Slate Dark */
+            color: #E2E8F0;
+            overflow-x: hidden;
+            touch-action: none; /* Prevent scroll on touch devices */
+        }
+        
+        /* Glassmorphism */
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 16px;
+        }
+
+        .cyber-border {
+            border: 2px solid #06b6d4; /* Cyber Cyan */
+            box-shadow: 0 0 10px #06b6d4, inset 0 0 10px #06b6d4;
+        }
+
+        .purple-glow {
+            box-shadow: 0 0 15px #7C3AED;
+        }
+
+        /* Sci-Fi Screw */
+        .screw {
+            width: 8px;
+            height: 8px;
+            background: #cbd5e1;
+            border-radius: 50%;
+            position: absolute;
+            box-shadow: inset 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .screw::after {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 60%; height: 2px;
+            background: #475569;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+        .screw-tl { top: 10px; left: 10px; }
+        .screw-tr { top: 10px; right: 10px; }
+        .screw-bl { bottom: 10px; left: 10px; }
+        .screw-br { bottom: 10px; right: 10px; }
+
+        /* 3D Button */
+        .btn-3d {
+            transition: all 0.1s;
+            position: relative;
+            top: 0;
+            box-shadow: 0 5px 0 #4c1d95, 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .btn-3d:active {
+            top: 5px;
+            box-shadow: 0 0 0 #4c1d95, 0 0 5px rgba(0,0,0,0.5);
+        }
+
+        /* Screen Management */
+        .screen { display: none; min-height: 100vh; width: 100vw; flex-direction: column; align-items: center; justify-content: center; padding: 1rem; }
+        .screen.active { display: flex; }
+
+        /* Game Canvas Container */
+        #game-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            aspect-ratio: 1/1;
+            margin: 0 auto;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+            background-color: #020617;
+            display: block;
+        }
+
+        /* Touch Controls */
+        #touch-controls {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            margin-top: 1rem;
+            justify-content: space-between;
+            align-items: flex-end;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        @media (max-width: 768px) {
+            #touch-controls { display: flex; }
+        }
+        
+        .d-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(3, 50px);
+            gap: 5px;
+        }
+        .d-btn {
+            background: rgba(124, 58, 237, 0.5);
+            border: 2px solid #7C3AED;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+            opacity: 0.8;
+        }
+        .d-btn:active, .d-btn.pressed { opacity: 1; background: #7C3AED; }
+        
+        .up { grid-column: 2; grid-row: 1; }
+        .left { grid-column: 1; grid-row: 2; }
+        .right { grid-column: 3; grid-row: 2; }
+        .down { grid-column: 2; grid-row: 3; }
+
+        /* HUD */
+        #hud {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            z-index: 10;
+        }
+
+        /* Character Select */
+        .char-card {
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .char-card.selected {
+            border-color: #06b6d4;
+            box-shadow: 0 0 15px #06b6d4;
+            transform: scale(1.05);
+        }
+
+        /* Modal */
+        #question-modal, #gameover-modal {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 50;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .particle {
+            position: absolute;
+            background: #06b6d4;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Start Screen -->
+    <div id="start-screen" class="screen active relative overflow-hidden">
+        <div class="absolute inset-0 z-0 opacity-20 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMSIgZmlsbD0iIzA2YjZkNCIvPjwvc3ZnPg==')]"></div>
+        <div class="glass p-8 text-center z-10 w-full max-w-md relative">
+            <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
+            <h1 class="text-4xl font-bold mb-2 text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">Cyber AI Lab</h1>
+            <h2 class="text-xl text-cyan-300 mb-4 tracking-widest">CHATBOT MASTER 🤖⚡</h2>
+            <p class="text-sm text-slate-300 mb-8 px-4">เกมการเรียนรู้แนว Action-Adventure เพื่อฝึกฝนทักษะการออกแบบและสร้าง Chatbot ฝ่าฟันอุปสรรคและตอบคำถามเพื่อก้าวสู่การเป็น Chatbot Master!</p>
+            <button onclick="switchScreen('register-screen'); playSound('click')" class="btn-3d w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-3 px-6 rounded-xl text-lg mb-3">
+                เริ่มเกม (START GAME)
+            </button>
+            <button onclick="switchScreen('tutorial-screen'); playSound('click')" class="btn-3d w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-6 rounded-xl text-lg mb-4">
+                วิธีเล่น (HOW TO PLAY)
+            </button>
+        </div>
+    </div>
+
+    <!-- 2. Registration Screen -->
+    <div id="register-screen" class="screen">
+        <div class="glass p-6 w-full max-w-md relative">
+            <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
+            <h2 class="text-2xl font-bold text-center mb-6 text-cyan-400">Register Player</h2>
+            <div class="space-y-4">
+                <input type="text" id="player-id" placeholder="รหัสผู้เล่น (Student ID)" class="w-full bg-slate-800 border border-slate-600 p-3 rounded text-white focus:border-cyan-400 outline-none">
+                <input type="text" id="player-name" placeholder="ชื่อ-สกุล" class="w-full bg-slate-800 border border-slate-600 p-3 rounded text-white focus:border-cyan-400 outline-none">
+                <input type="text" id="player-nickname" placeholder="ชื่อเล่น (ใช้เป็นชื่อ Avatar ในเกม)" class="w-full bg-slate-800 border border-slate-600 p-3 rounded text-white focus:border-cyan-400 outline-none">
+                <input type="text" id="player-class" placeholder="ชั้นเรียน / กลุ่ม" class="w-full bg-slate-800 border border-slate-600 p-3 rounded text-white focus:border-cyan-400 outline-none">
+                
+                <h3 class="text-lg text-purple-300 mt-4 mb-2 text-center">Select Avatar</h3>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="char-card glass p-3 text-center rounded-xl" onclick="selectAvatar(0)">
+                        <div class="text-4xl mb-1">🤖</div>
+                        <div class="text-xs font-bold">Byte</div>
+                    </div>
+                    <div class="char-card glass p-3 text-center rounded-xl" onclick="selectAvatar(1)">
+                        <div class="text-4xl mb-1">🥼</div>
+                        <div class="text-xs font-bold">Dr. Cyber</div>
+                    </div>
+                    <div class="char-card glass p-3 text-center rounded-xl" onclick="selectAvatar(2)">
+                        <div class="text-4xl mb-1">🕵️</div>
+                        <div class="text-xs font-bold">Data Det.</div>
+                    </div>
+                    <div class="char-card glass p-3 text-center rounded-xl" onclick="selectAvatar(3)">
+                        <div class="text-4xl mb-1">🎨</div>
+                        <div class="text-xs font-bold">UX Design</div>
+                    </div>
+                </div>
+                
+                <button onclick="savePlayerAndProceed()" class="btn-3d w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-4 rounded-xl">
+                    CONTINUE ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Menu Screen -->
+    <div id="mainmenu-screen" class="screen">
+        <div class="glass p-6 w-full max-w-md relative text-center">
+            <h2 class="text-2xl font-bold mb-4 text-purple-400">MAIN MENU</h2>
+            <div class="flex justify-between text-sm bg-slate-800 p-3 rounded-lg mb-4 border border-slate-600">
+                <div>ผู้เล่น: <span id="menu-player-name" class="text-cyan-300 font-bold">-</span></div>
+                <div>คะแนน: <span id="menu-player-score" class="text-yellow-400 font-bold">0</span></div>
+            </div>
+            
+            <h3 class="text-left text-cyan-400 mb-2 font-bold">เลือกด่าน (Select Stage)</h3>
+            <div class="grid grid-cols-2 gap-3 mb-6" id="stage-buttons">
+                <!-- Injected via JS -->
+            </div>
+            
+            <h3 class="text-left text-green-400 mb-2 font-bold">กระเป๋า (Inventory)</h3>
+            <div class="flex gap-2 mb-4 bg-slate-800 p-3 rounded-lg min-h-[60px] justify-center items-center" id="inventory-container">
+                <span class="text-slate-500 text-xs italic m-auto">ยังไม่มีไอเทม...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Tutorial Screen -->
+    <div id="tutorial-screen" class="screen">
+        <div class="glass p-6 w-full max-w-md relative text-center h-[90vh] overflow-y-auto">
+            <h2 class="text-2xl font-bold mb-4 text-purple-400">HOW TO PLAY 🎮</h2>
+            
+            <div class="text-left space-y-4 text-sm bg-slate-800 p-4 rounded-lg mb-6 border border-slate-600">
+                <div><span class="font-bold text-cyan-300">🎯 เป้าหมายของเกม:</span><br>รับบทบาทเป็นผู้เชี่ยวชาญด้าน AI ที่ต้องผจญภัยผ่าน 4 ด่านภารกิจ เพื่อเรียนรู้วิธีการออกแบบและสร้าง Chatbot ที่มีประสิทธิภาพ</div>
+                
+                <div><span class="font-bold text-cyan-300">⚔️ ภารกิจ (Missions):</span><br>คุณจะต้องเดินตะลุยด่าน หลบหลีกอุปสรรค และตามหาเครื่อง AI Terminal 💻 เพื่อเข้าสู่ระบบและตอบคำถามด่านละ 3 ข้อให้ถูกต้องเพื่อเปิดประตูมิติ (ทางออก) สู่ด่านถัดไป</div>
+                
+                <div><span class="font-bold text-cyan-300">🕹️ วิธีควบคุม:</span><br>- <b>PC:</b> ใช้ปุ่มลูกศร (Arrow Keys) หรือ W, A, S, D เพื่อบังคับทิศทาง<br>- <b>Mobile:</b> ใช้ปุ่ม D-Pad บนหน้าจอสัมผัส</div>
+                
+                <div><span class="font-bold text-cyan-300">🌟 การให้คะแนน:</span><br>เมื่อตอบคำถามถูก 1 ข้อ จะได้ 10 แต้ม (คะแนนอาจคูณเพิ่มได้หากมีไอเทมพิเศษ) หากตอบผิดจะโดนหักพลังชีวิต (❤️) ทันที</div>
+                
+                <div><span class="font-bold text-cyan-300">⚠️ ข้อจำกัด:</span><br>คุณมีพลังชีวิตเริ่มต้นที่ ❤️❤️❤️ หากเดินชนกับดักหรือตอบคำถามผิดจนหัวใจหมด คุณต้องทำภารกิจ "ชุบชีวิต" (Revive) หรือเริ่มด่านนั้นใหม่</div>
+                
+                <div><span class="font-bold text-cyan-300">🏆 เงื่อนไขการผ่านเกม:</span><br>ผ่านให้ครบทั้ง 4 ด่าน และทำคะแนนให้ได้อย่างน้อย 70% เพื่อรับตราประทับ Chatbot Master!</div>
+            </div>
+            
+            <button onclick="switchScreen('start-screen'); playSound('click')" class="btn-3d w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl">
+                กลับสู่หน้าแรก
+            </button>
+        </div>
+    </div>
+
+    <!-- 4. Gameplay Screen -->
+    <div id="game-screen" class="screen relative pb-10">
+        
+        <!-- HUD -->
+        <div id="hud" class="glass cyber-border rounded-xl flex justify-between items-center w-full">
+            <div class="flex items-center gap-2">
+                <div id="hud-avatar" class="text-2xl bg-slate-800 p-2 rounded-full">🤖</div>
+                <div class="text-sm">
+                    <div class="text-cyan-300 font-bold flex items-center gap-2" id="hud-stage">Stage 1</div>
+                    <div class="text-yellow-400" id="hud-score">PTS: 0</div>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+                <div class="text-xl" id="hud-hearts">❤️❤️❤️</div>
+                <div id="hud-buffs" class="flex gap-1 text-lg"></div>
+            </div>
+        </div>
+
+        <!-- Game Canvas -->
+        <div id="game-container" class="cyber-border">
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+            
+            <!-- Question Modal Overlay (Inside Game Container for better layout) -->
+            <div id="question-modal" class="glass absolute flex-col text-center">
+                <div class="bg-slate-900 border border-purple-500 p-4 rounded-xl w-full max-w-sm shadow-2xl relative">
+                    <div class="absolute -top-3 -right-3 text-2xl animate-bounce">💻</div>
+                    <div id="q-stage" class="text-cyan-400 text-xs mb-2 font-bold">TERMINAL ACCESSED</div>
+                    <h3 id="q-text" class="text-lg font-bold mb-4 text-white">Question?</h3>
+                    <div id="q-options" class="space-y-2 flex flex-col">
+                        <!-- Buttons injected via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revive Modal -->
+            <div id="revive-modal" class="glass absolute flex-col text-center" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:65; align-items:center; justify-content:center;">
+                <div class="bg-orange-900 border border-orange-500 p-6 rounded-xl w-full max-w-sm shadow-2xl">
+                    <div class="text-5xl mb-4">❤️‍🔥</div>
+                    <h3 class="text-xl font-bold mb-2 text-white">SECOND CHANCE!</h3>
+                    <p class="text-orange-200 mb-4 text-sm">ตอบคำถามกู้ชีพข้อนี้ให้ถูกเพื่อฟื้นคืนชีพ!</p>
+                    <div id="revive-q-text" class="text-md font-bold mb-4 text-white text-left">Question?</div>
+                    <div id="revive-q-options" class="space-y-2 flex flex-col mb-4"></div>
+                    <button onclick="failRevive()" class="text-xs text-slate-400 hover:text-white underline">ยอมแพ้ (เริ่มใหม่)</button>
+                </div>
+            </div>
+
+            <!-- Game Over / Restart Modal -->
+            <div id="gameover-modal" class="glass absolute flex-col text-center" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:70; align-items:center; justify-content:center;">
+                <div class="bg-red-900 border border-red-500 p-6 rounded-xl w-full max-w-sm shadow-2xl">
+                    <div class="text-5xl mb-4">💀</div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">MISSION FAILED!</h3>
+                    <p class="text-red-200 mb-6">คุณสูญเสียหัวใจทั้งหมด ต้องเริ่มด่านใหม่</p>
+                    <button onclick="restartStage()" class="btn-3d w-full bg-red-600 hover:bg-red-500 text-white font-bold py-3 px-4 rounded-xl">
+                        ลองใหม่อีกครั้ง 🔄
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Stage Clear Modal -->
+            <div id="stageclear-modal" class="glass absolute flex-col text-center" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:60; align-items:center; justify-content:center;">
+                <div class="bg-green-900 border border-green-500 p-6 rounded-xl w-full max-w-sm shadow-2xl">
+                    <div class="text-5xl mb-2" id="clear-item-icon">🎉</div>
+                    <h3 class="text-2xl font-bold mb-2 text-white">STAGE CLEARED!</h3>
+                    <p class="text-green-200 mb-4" id="clear-item-desc">คุณได้รับไอเทมพิเศษ!</p>
+                    <button onclick="returnToMainMenu()" class="btn-3d w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl">
+                        กลับสู่หน้าหลัก 🏠
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Stage Intro Modal -->
+            <div id="stageintro-modal" class="glass absolute flex-col text-center" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:50; align-items:center; justify-content:center;">
+                <div class="bg-blue-900 border border-blue-500 p-6 rounded-xl w-full max-w-sm shadow-2xl mx-4">
+                    <div id="stageintro-icon" class="text-5xl mb-4 text-center w-full">🚀</div>
+                    <h3 id="stageintro-title" class="text-xl font-bold mb-2 text-cyan-300">MISSION 1</h3>
+                    <p id="stageintro-desc" class="text-blue-100 mb-6 text-sm whitespace-pre-line">Description</p>
+                    <button onclick="startStagePlay()" class="btn-3d w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded-xl">
+                        ลุยเลย! ⚡
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Touch Controls -->
+        <div id="touch-controls">
+            <div class="d-pad">
+                <div class="d-btn up" id="btn-up">▲</div>
+                <div class="d-btn left" id="btn-left">◀</div>
+                <div class="d-btn down" id="btn-down">▼</div>
+                <div class="d-btn right" id="btn-right">▶</div>
+            </div>
+            <div class="action-buttons">
+                <!-- Can add action button if needed, but walking into terminal is auto -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Summary Screen -->
+    <div id="summary-screen" class="screen">
+        <div class="glass p-8 w-full max-w-md relative text-center">
+            <div class="screw screw-tl"></div><div class="screw screw-tr"></div><div class="screw screw-bl"></div><div class="screw screw-br"></div>
+            <h2 class="text-3xl font-bold mb-2 text-yellow-400">MISSION COMPLETE</h2>
+            <div class="text-6xl my-4" id="badge-icon">🏆</div>
+            <h3 class="text-xl text-cyan-300 font-bold mb-6" id="badge-title">Chatbot Master</h3>
+            
+            <div class="bg-slate-800 p-4 rounded-lg mb-4 border border-slate-600 text-left space-y-2 text-sm">
+                <div class="flex justify-between"><span>ผู้เล่น:</span> <span id="sum-name" class="font-bold text-white">-</span></div>
+                <div class="flex justify-between"><span>คะแนนรวม:</span> <span id="sum-score" class="font-bold text-yellow-400">0</span></div>
+                <div class="flex justify-between"><span>ความถูกต้อง:</span> <span id="sum-percent" class="font-bold text-purple-400">0%</span></div>
+                <div class="flex justify-between"><span>ตอบถูก/ผิด:</span> <span id="sum-correct" class="font-bold text-green-400">0</span></div>
+                <div class="flex justify-between"><span>เวลาที่ใช้:</span> <span id="sum-time" class="font-bold text-white">0s</span></div>
+            </div>
+            
+            <p id="sum-suggestion" class="text-xs text-blue-300 mb-6 px-2">-</p>
+
+            <button id="save-btn" onclick="saveDataToGoogleSheets()" class="btn-3d w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 px-4 rounded-xl mb-3">
+                บันทึกคะแนน 💾
+            </button>
+            <p id="save-status" class="text-xs text-green-400 mb-3 h-4"></p>
+            <button onclick="location.reload()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-2 px-4 rounded-xl text-sm">
+                กลับสู่หน้าหลัก
+            </button>
+        </div>
+    </div>
+
+    <!-- JavaScript Game Engine & Logic -->
+    <script>
+        // --- Settings & Web App URL ---
+        const GOOGLE_APP_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyw87kZm1USkmETdE-d-jrOZbiysWRpQLt6yrlBd3Tx31DSnNd1iu-Wbuat-i262qDJLQ/exec'; 
+
+        // --- Game State ---
+        let state = {
+            player: { id: '', name: '', nickname: '', class: '', avatarIdx: 0 },
+            avatars: ['🤖', '🥼', '🕵️', '🎨'],
+            startTime: null,
+            endTime: null,
+            currentStage: 1,
+            unlockedStage: 1,
+            items: [],
+            scoreMultiplier: 1,
+            maxStages: 4,
+            score: 0,
+            maxScore: 0,
+            correctAns: 0,
+            wrongAns: 0,
+            hearts: 3,
+            gameActive: false,
+            reviveUsed: false,
+            terminalsClearedInStage: 0,
+            terminalsTotalInStage: 0
+        };
+
+        // --- Question Bank (12 Questions, 3 per stage) ---
+                const questionBank = {
+            1: [
+                { id: 1, q: "ในด้านธุรกิจและการขาย Chatbot มีประโยชน์หลักๆ คืออะไร?", options: ["ตอบโต้ลูกค้าได้ 24 ชั่วโมงโดยไม่ต้องพัก", "ลดต้นทุนค่าโฆษณาในทีวี", "ใช้พิมพ์เอกสารแทนพนักงาน", "ออกแบบโลโก้ร้านค้าอัตโนมัติ"], ans: 0, exp: "Chatbot ช่วยตอบคำถามลูกค้าตลอด 24 ชั่วโมงโดยไม่รู้จักเหน็ดเหนื่อย" },
+                { id: 2, q: "หากนำ Chatbot มาใช้ในสถานศึกษา จะช่วยเรื่องใดได้ดีที่สุด?", options: ["ทำความสะอาดห้องเรียน", "ตอบคำถามพบบ่อยเช่น วันเปิดเทอม ค่าเทอม", "แจกทุนการศึกษา", "ตรวจข้อสอบอัตโนมัติ 100%"], ans: 1, exp: "ใช้อำนวยความสะดวกในการให้ข้อมูลพื้นฐานที่นักเรียนมักจะถามบ่อยๆ" },
+                { id: 3, q: "ธุรกิจการให้บริการ (เช่น คลินิก) ใช้ Chatbot เพื่ออะไรเป็นหลัก?", options: ["ทำบัญชีรายรับรายจ่าย", "สัมภาษณ์พนักงานใหม่", "รับจองคิวและนัดหมายอัตโนมัติ", "ผลิตสินค้าสำเร็จรูป"], ans: 2, exp: "ช่วยลดภาระพนักงานในการจดคิว และทำให้ลูกค้าจองได้สะดวกขึ้น" },
+                { id: 4, q: "ข้อใดไม่ใช่ประโยชน์ของการใช้ Chatbot ในองค์กร?", options: ["ลดภาระงานซ้ำซากของฝ่ายบริการลูกค้า", "เพิ่มความรวดเร็วในการตอบกลับ", "แทนที่พนักงานฝ่ายบุคคลทั้งหมด", "ให้บริการข้อมูลพื้นฐานนอกเวลาทำการ"], ans: 2, exp: "Chatbot เป็นเพียงเครื่องมือช่วยอำนวยความสะดวก ไม่สามารถแทนที่พนักงานได้ทั้งหมด" },
+                { id: 5, q: "Chatbot สามารถช่วยประหยัดค่าใช้จ่ายด้านใดมากที่สุด?", options: ["ค่าเช่าออฟฟิศ", "ค่าจ้างพนักงานตอบแชท (Customer Support)", "ค่าผลิตสินค้า", "ค่าลิขสิทธิ์ซอฟต์แวร์ตัดต่อ"], ans: 1, exp: "Chatbot สามารถรับมือกับลูกค้าจำนวนมากพร้อมกัน ลดการจ้างพนักงานตอบแชทจำนวนมาก" },
+                { id: 6, q: "การใช้ Chatbot ในธุรกิจ E-commerce (ขายของออนไลน์) จะช่วยเรื่องใด?", options: ["แพ็คสินค้าใส่กล่อง", "ตอบคำถามเรื่องสถานะพัสดุและวิธีสั่งซื้อ", "ออกแบบบรรจุภัณฑ์", "จัดส่งสินค้าทางไปรษณีย์"], ans: 1, exp: "การตอบคำถามสถานะและวิธีการสั่งซื้อเป็นงานที่ลูกค้าถามบ่อยที่สุดใน E-commerce" },
+                { id: 7, q: "อุตสาหกรรมธนาคารนิยมใช้ Chatbot เพื่อทำอะไร?", options: ["แนะนำโปรโมชั่นและเช็คยอดเงินเบื้องต้น", "อนุมัติสินเชื่อบ้าน 100 ล้านบาทโดยไม่ใช้คน", "ไปทวงหนี้ที่บ้านลูกค้า", "พิมพ์ธนบัตรใบใหม่"], ans: 0, exp: "งานธนาคารนิยมให้บอทช่วยเช็คยอดหรือแจ้งโปรโมชั่นเพื่อลดคิวสายโทรศัพท์" },
+                { id: 8, q: "จุดเด่นของ Chatbot ที่เหนือกว่าพนักงานทั่วไปคืออะไร?", options: ["มีความเห็นอกเห็นใจมากกว่า", "ทำงานได้ 24 ชั่วโมง 7 วันโดยไม่เหนื่อยล้า", "ตัดสินใจเรื่องซับซ้อนได้ดีกว่า", "มีความคิดสร้างสรรค์ในการออกแบบมากกว่า"], ans: 1, exp: "ความสามารถในการ Standby ตลอดเวลาเป็นจุดเด่นที่สุดของ Chatbot" },
+                { id: 9, q: "หากต้องการแจ้งเตือนนัดหมายลูกค้า Chatbot สามารถทำได้หรือไม่?", options: ["ไม่ได้ Chatbot ทำได้แค่รอคนทักมา", "ทำได้ โดยตั้งค่าให้ส่งข้อความเตือนความจำ (Push Notification)", "ทำได้ แต่ต้องให้พนักงานกดส่งทีละคน", "ไม่ได้ ผิดกฎหมาย"], ans: 1, exp: "Chatbot บนแพลตฟอร์มอย่าง LINE สามารถส่ง Broadcast หรือ Push แจ้งเตือนได้" },
+                { id: 10, q: "ธุรกิจโรงแรมใช้ Chatbot เพื่อทำสิ่งใด?", options: ["พับผ้าห่มในห้องพัก", "ให้ข้อมูลสถานที่ท่องเที่ยวและวิธีเช็คอิน", "ทำอาหารเช้า", "ขับรถไปรับลูกค้าที่สนามบิน"], ans: 1, exp: "แนะนำข้อมูลพื้นฐานของโรงแรมและการเช็คอินช่วยอำนวยความสะดวกให้แขก" },
+                { id: 11, q: "Chatbot ในยุคปัจจุบันนิยมผูกติดกับแพลตฟอร์มใดมากที่สุดในประเทศไทย?", options: ["LINE และ Facebook Messenger", "Twitter (X)", "TikTok", "LinkedIn"], ans: 0, exp: "LINE OA และ Facebook Messenger เป็นช่องทางสื่อสารหลักของธุรกิจในไทย" },
+                { id: 12, q: "ข้อเสียเปรียบหรือข้อจำกัดของ Rule-based Chatbot คืออะไร?", options: ["ตอบได้รวดเร็วมาก", "ไม่เข้าใจคำถามที่พิมพ์ผิดหรืออยู่นอกเหนือจากที่ตั้งค่าไว้", "ทำงานได้ 24 ชั่วโมง", "ราคาถูกในการพัฒนา"], ans: 1, exp: "Rule-based จะตอบได้เฉพาะคีย์เวิร์ดเป๊ะๆ ที่ตั้งไว้เท่านั้น" },
+                { id: 13, q: "การใช้ Chatbot ด้านการแพทย์ มักเริ่มต้นที่บริการใด?", options: ["ประเมินอาการเบื้องต้นและจองคิวแพทย์", "ผ่าตัดสมอง", "วินิจฉัยโรคมะเร็งขั้นสุดท้าย", "สั่งจ่ายยาเสพติดให้โทษ"], ans: 0, exp: "การคัดกรองอาการและจองคิวเป็นบริการพื้นฐานที่ปลอดภัยและลดงานแอดมินได้ดี" },
+                { id: 14, q: "Chatbot ช่วยเพิ่มยอดขาย (Sales) ได้อย่างไร?", options: ["กู้เงินธนาคารมาซื้อโฆษณา", "แนะนำสินค้าที่เกี่ยวข้อง (Cross-sell) อัตโนมัติเมื่อลูกค้าสอบถาม", "ไล่ลูกค้าที่ไม่ซื้อออกไป", "ลดราคาสินค้าลง 90% โดยอัตโนมัติ"], ans: 1, exp: "การเสนอสินค้าที่ตรงความต้องการแบบทันทีจะช่วยเพิ่มโอกาสปิดการขาย" },
+                { id: 15, q: "ทำไมบางองค์กรถึงให้ Chatbot ทำงานร่วมกับแอดมิน (Handover)?", options: ["เพราะ Chatbot ไม่ยอมทำงาน", "เพราะ Chatbot ไม่สามารถแก้ปัญหาที่ซับซ้อนหรือใช้อารมณ์ความรู้สึกได้", "เพราะแอดมินว่างเกินไป", "เพราะต้องการให้แอดมินแย่งงานบอท"], ans: 1, exp: "เมื่อเจอปัญหาที่ต้องการการตัดสินใจด้วยมนุษย์ ระบบจะส่งต่อให้แอดมิน (Handover)" }
+            ],
+            2: [
+                { id: 16, q: "ลูกค้าพิมพ์ 'เสื้อมีสีอะไร' แต่บอทตอบ 'ร้านเปิด 09:00 น.' ปัญหานี้เกิดจากอะไร?", options: ["ลูกค้าพิมพ์ผิด", "Chatbot จับใจความ (Intent) ผิดพลาด", "อินเทอร์เน็ตหลุด", "Chatbot พัง"], ans: 1, exp: "บอทวิเคราะห์เจตนา (Intent) ของประโยคผิด จึงดึงคำตอบเรื่องเวลามาตอบแทน" },
+                { id: 17, q: "ลูกค้าถาม 'ราคาเท่าไหร่' Chatbot ควรตอบกลับอย่างไรจึงจะเหมาะสมที่สุด?", options: ["'ไม่บอก ลองเดาดูสิ'", "เงียบไปเลย", "บอกราคาและแนบลิงก์สำหรับสั่งซื้อ", "ส่งสติกเกอร์โกรธ"], ans: 2, exp: "ควรตอบให้ตรงคำถามและเพิ่มโอกาสปิดการขายด้วยลิงก์สั่งซื้อ" },
+                { id: 18, q: "หาก Chatbot เจอคำถามที่ไม่เคยถูกสอนมาก่อน ควรแสดงผลลัพธ์อย่างไร?", options: ["ขออภัย ฉันไม่เข้าใจคำถาม กรุณาติดต่อแอดมิน", "ปิดโปรแกรมหนีผู้ใช้", "ตอบมั่วๆ ไปก่อน", "ด่าผู้ใช้กลับ"], ans: 0, exp: "ต้องมี Fallback Message เพื่อให้ผู้ใช้รู้ว่าบอทไม่เข้าใจ และเสนอทางออกอื่นให้" },
+                { id: 19, q: "Intent (ความตั้งใจของผู้ใช้) คืออะไรในบริบทของ Chatbot?", options: ["สิ่งที่ผู้ใช้ต้องการจะสื่อหรือเป้าหมายของประโยค", "รหัสผ่านของระบบ", "ชื่อของ Chatbot", "ภาษาโปรแกรมที่ใช้เขียน"], ans: 0, exp: "Intent คือความหมายหลักหรือเจตนาที่ผู้ใช้ต้องการจากการพิมพ์ประโยคนั้นๆ" },
+                { id: 20, q: "ลูกค้าพิมพ์ 'อยากได้ไซส์ M สีแดง' ระบบควรสกัดข้อมูลใดเป็น Entity?", options: ["อยากได้", "ไซส์ M, สีแดง", "ไซส์", "สี"], ans: 1, exp: "Entity คือข้อมูลจำเพาะ (Parameters) ในประโยค เช่น ขนาด, สี, เวลา" },
+                { id: 21, q: "หากลูกค้าพิมพ์คำว่า 'สสวัดดี' (พิมพ์ผิด) Chatbot ที่ดีควรทำอย่างไร?", options: ["บล็อกผู้ใช้", "วิเคราะห์คำใกล้เคียงและตอบรับการทักทาย", "ด่าผู้ใช้ว่าพิมพ์ผิด", "ส่งรูป Error"], ans: 1, exp: "NLP Chatbot ควรสามารถจัดการคำที่สะกดผิดเล็กน้อย (Typo) ได้" },
+                { id: 22, q: "ลูกค้าถามว่า 'สาขาพารากอนปิดกี่โมง' Chatbot ตอบว่า 'เรามีสาขาพารากอน' ถือว่าเกิดข้อผิดพลาดใด?", options: ["ตอบไม่ตรง Intent ที่ถามเวลาปิด", "ลูกค้าถามผิด", "บอทตอบถูกแล้ว", "บอททำงานช้า"], ans: 0, exp: "ลูกค้าต้องการรู้เวลา (Time) ไม่ใช่สถานที่ว่ามีสาขาไหม (Location)" },
+                { id: 23, q: "เมื่อบอทต้องส่งต่อแอดมิน (Fallback to Human) ข้อความใดเหมาะสมที่สุด?", options: ["'แอดมินไม่อยู่ ไปหาที่อื่นเถอะ'", "'ระบบไม่เข้าใจคำถาม กำลังโอนสายไปยังเจ้าหน้าที่ กรุณารอสักครู่ค่ะ'", "'พิมให้มันรู้เรื่องหน่อย'", "ส่งจุด (....)"], ans: 1, exp: "ข้อความต้องสุภาพและแจ้งสถานะให้ผู้ใช้ทราบว่าต้องรอเจ้าหน้าที่" },
+                { id: 24, q: "การทำ NLP (Natural Language Processing) ช่วยแก้ปัญหาใดให้ Chatbot?", options: ["ทำให้บอทพิมพ์เร็วขึ้น", "ทำให้บอทเข้าใจความหมายของประโยคแม้รูปประโยคจะเปลี่ยนไป", "ทำให้บอทออกแบบกราฟิกได้", "ลดค่าไฟของเซิร์ฟเวอร์"], ans: 1, exp: "NLP ช่วยวิเคราะห์ภาษาธรรมชาติ ทำให้ไม่ต้องตั้งคีย์เวิร์ดเป๊ะๆ ทุกคำ" },
+                { id: 25, q: "หากลูกค้าส่งแต่สติกเกอร์ (Sticker) เข้ามา Chatbot ควรตอบกลับอย่างไร?", options: ["แบนผู้ใช้ทันที", "ส่งสติกเกอร์ทักทายกลับ หรือถามว่ามีอะไรให้ช่วยเหลือ", "ด่าว่ากวนประสาท", "ระบบล่มทันที"], ans: 1, exp: "การตอบกลับด้วยการถามความต้องการเป็นการสานต่อบทสนทนาที่ดี" },
+                { id: 26, q: "ลูกค้าถามคำถามซ้อนกัน 'มีสีอะไรบ้าง แล้วลดราคาไหม' บอทควรจัดการอย่างไร?", options: ["เลือกตอบข้อใดข้อหนึ่งหรือแยกตอบเป็นข้อๆ", "ปิดแชทหนี", "ตอบแค่สีอย่างเดียว", "ด่าว่าถามเยอะ"], ans: 0, exp: "บอทที่ออกแบบมาดีควรมีระบบ Multiple Intents หรือตอบแยกประเด็นให้ชัดเจน" },
+                { id: 27, q: "ความสำคัญของการทำ Fallback Message คืออะไร?", options: ["เพื่อไม่ให้ผู้ใช้รู้สึกว่าถูกเมินหรือระบบพัง", "เพื่อให้ระบบดูฉลาดขึ้น", "เพื่อเพิ่มยอดขาย", "เพื่อให้โค้ดสั้นลง"], ans: 0, exp: "เป็นตาข่ายรองรับเมื่อบอทจนปัญญา เพื่อนำผู้ใช้กลับสู่โฟลว์ปกติ" },
+                { id: 28, q: "ข้อใดคือตัวอย่างของ Fallback Message ที่ดี?", options: ["'งง'", "'ฉันยังไม่เข้าใจคำถามนี้ ลองเลือกเมนูด้านล่างดูไหมคะ?'", "'ไปเรียนพิมพ์มาใหม่'", "'Error 404'"], ans: 1, exp: "บอกว่าไม่เข้าใจ และมีตัวเลือกหรือทางออกให้ผู้ใช้อย่างชัดเจน" },
+                { id: 29, q: "Confidence Score คืออะไรในการวิเคราะห์ Intent?", options: ["คะแนนความสวยงามของบอท", "ค่าความมั่นใจของ AI ว่าประโยคนี้ตรงกับ Intent ที่ตั้งไว้กี่เปอร์เซ็นต์", "คะแนนความพึงพอใจของลูกค้า", "ความเร็วในการตอบ"], ans: 1, exp: "หาก Confidence Score ต่ำกว่าที่ตั้งไว้ ระบบจะส่ง Fallback ทันที" },
+                { id: 30, q: "การที่บอทจะรู้ว่า 'พรุ่งนี้' หมายถึงวันที่เท่าไหร่ ต้องพึ่งพาระบบใด?", options: ["System Entity Date/Time", "ระบบสี", "ระบบเสียง", "ระบบพิกัด GPS"], ans: 0, exp: "บอทต้องมีระบบสกัดข้อมูลวันที่ (Date/Time Entity) เพื่อคำนวณวันพรุ่งนี้" }
+            ],
+            3: [
+                { id: 31, q: "กลุ่มเป้าหมายคือวัยรุ่นที่ชอบแฟชั่น Chatbot ควรมีบุคลิก (Persona) อย่างไร?", options: ["ใช้ภาษาราชการเต็มรูปแบบ", "เป็นกันเอง สนุกสนาน คุยเหมือนเพื่อน", "พูดจาหยาบคาย", "ใช้ภาษาอังกฤษล้วน"], ans: 1, exp: "บุคลิกต้องสอดคล้องกับกลุ่มผู้ใช้งาน เพื่อให้เกิดความรู้สึกใกล้ชิดและน่าสนใจ" },
+                { id: 32, q: "หากจะสร้าง Chatbot สำหรับสั่งอาหาร ฟังก์ชันใดจำเป็นที่สุดที่ต้องออกแบบไว้?", options: ["ระบบเล่นเพลง", "ปุ่มเลือกเมนูอาหารและตะกร้าสินค้า", "ระบบจองตั๋วหนัง", "เกมทายคำ"], ans: 1, exp: "ต้องมีฟังก์ชันที่ตอบสนองความต้องการหลัก คือการเลือกและสั่งอาหาร" },
+                { id: 33, q: "การกำหนด 'Flowchart' หรือแผนผังบทสนทนา มีประโยชน์อย่างไรในการออกแบบ?", options: ["ทำให้สีสัน UI สวยงามขึ้น", "ช่วยให้แอปพลิเคชันโหลดเร็วขึ้น", "ทำให้เห็นภาพรวมและกันการตอบหลงประเด็น", "เพิ่มความจุเซิร์ฟเวอร์"], ans: 2, exp: "Flowchart ช่วยวางโครงสร้างให้การคุยเป็นระบบและครอบคลุมทุกทางเลือก" },
+                { id: 34, q: "Chatbot Persona หรือบุคลิกของบอท สำคัญอย่างไร?", options: ["ทำให้การเขียนโค้ดง่ายขึ้น", "สร้างความผูกพันและเอกลักษณ์ของแบรนด์เวลาคุยกับลูกค้า", "ลดต้นทุนการผลิตบอท", "ทำให้บอททำงานเร็วขึ้น"], ans: 1, exp: "การมีคาแรคเตอร์ (เช่น น้องใส่ใจ, ป้าสมศรี) ทำให้ลูกค้ารู้สึกว่าไม่ได้คุยกับหุ่นยนต์ทื่อๆ" },
+                { id: 35, q: "ถ้าเป้าหมายของบอทคือ 'การจองคิวตัดผม' โฟลว์บทสนทนา (Flow) ลำดับแรกควรเป็นอะไร?", options: ["ถามว่าจองวันไหน / ช่างคนไหน", "ถามว่าลูกค้ากินข้าวหรือยัง", "ส่งรูปสุนัขน่ารัก", "ส่งใบเสร็จรับเงิน"], ans: 0, exp: "ต้องเริ่มจากข้อมูลที่จำเป็นต่อเป้าหมายหลักทันทีเพื่อลดความซับซ้อน" },
+                { id: 36, q: "Rich Menu (เมนูด้านล่างในแชท) มีข้อดีอย่างไรต่อ User Experience (UX)?", options: ["ช่วยให้ผู้ใช้ไม่ต้องพิมพ์คำถามเอง แค่กดเลือกก็เจอคำตอบ", "ทำให้มือถือพังเร็วขึ้น", "ทำให้หน้าจอดูรกขึ้น", "ช่วยแฮกระบบผู้ใช้"], ans: 0, exp: "Rich Menu เป็นเหมือนปุ่มลัด (Shortcut) ที่ครอบคลุมคำถามที่ถูกถามบ่อยที่สุด" },
+                { id: 37, q: "ในการออกแบบ Flow ที่ดี หากให้ผู้ใช้เลือกตัวเลือก A หรือ B แล้วผู้ใช้ไม่เลือกตามนั้น บอทควรมีอะไร?", options: ["ระบบลบประวัติแชท", "การจัดการ Error Handling / Fallback เพื่อวนกลับมาถามใหม่", "ระบบแจ้งตำรวจ", "ระบบแบนผู้ใช้ถาวร"], ans: 1, exp: "ต้องมีโครงสร้างรองรับการที่ผู้ใช้ทำผิดขั้นตอนเสมอ" },
+                { id: 38, q: "การใช้ Quick Reply หรือปุ่มกดในแชท แทนการให้ผู้ใช้พิมพ์เองทั้งหมด มีประโยชน์อย่างไร?", options: ["ลดปัญหาการพิมพ์ผิด และชี้ทาง (Guide) ให้ผู้ใช้ตอบตาม Flow", "ทำให้เปลืองพื้นที่เซิร์ฟเวอร์", "ทำให้ลูกค้าหงุดหงิด", "ลดความสวยงามของแชท"], ans: 0, exp: "ผู้ใช้กดปุ่มง่ายกว่าพิมพ์เอง และทำให้ระบบจับ Intent ได้ 100%" },
+                { id: 39, q: "หาก Chatbot ของโรงพยาบาลมี Persona เป็น 'คุณหมอใจดี' ควรใช้ภาษาแบบใด?", options: ["สุภาพ อบอุ่น มีความน่าเชื่อถือแฝงความห่วงใย", "ห้าวๆ นักเลง", "ใช้ศัพท์วัยรุ่นฮิตๆ", "ใช้ภาษากฎหมายล้วนๆ"], ans: 0, exp: "ภาษาต้องสร้างความไว้ใจและสบายใจแก่คนไข้ที่มาสอบถาม" },
+                { id: 40, q: "User Journey ในการออกแบบ Chatbot คืออะไร?", options: ["เส้นทางที่พัสดุจะไปถึงมือผู้ใช้", "ประสบการณ์และเส้นทางการสนทนาตั้งแต่เริ่มทักทายจนจบเป้าหมาย", "ประวัติการเดินทางของผู้พัฒนาบอท", "การวาดแผนที่บนหน้าจอ"], ans: 1, exp: "ผู้สร้างบอทต้องวาดภาพ User Journey ว่าลูกค้าจะเจอกับข้อความใดบ้างตั้งแต่ต้นจนจบ" },
+                { id: 41, q: "ทำไมจึงควรหลีกเลี่ยงการออกแบบให้บอทส่งข้อความยาวๆ เป็นหน้ากระดาษ?", options: ["เพราะเปลืองโควต้าข้อความ", "ผู้ใช้บนมือถือไม่อยากอ่านข้อความยาวๆ ควรสั้นกระชับ", "เพราะจะทำให้สีตัวอักษรเปลี่ยน", "เพราะทำให้เสียงเตือนดังเกินไป"], ans: 1, exp: "UX ของการอ่านแชทที่ดีคือข้อความสั้น อ่านง่าย หรือแบ่งเป็น Bubble สั้นๆ" },
+                { id: 42, q: "การทำ A/B Testing ในการออกแบบ Chatbot หมายถึงข้อใด?", options: ["การทดสอบแชทกับคนชื่อ A และ B เท่านั้น", "การทดสอบข้อความหรือ Flow 2 รูปแบบเพื่อดูว่าแบบไหนเวิร์คกว่ากัน", "การตั้งค่าให้บอทพูดได้แค่ตัวอักษร A และ B", "การสอบข้อเขียน"], ans: 1, exp: "ใช้ทดสอบเพื่อหารูปแบบการสนทนาที่ลูกค้าตอบสนองได้ดีที่สุด" },
+                { id: 43, q: "หากต้องการออกแบบให้บอททำแบบสอบถาม ควรใช้วิธีใดดีที่สุด?", options: ["ให้ลูกค้าพิมพ์เรียงความมา 1 หน้า", "ใช้ปุ่มกด (Buttons) หรือ Carousel ให้ลูกค้าเลื่อนเลือกทีละข้อ", "โทรไปหาลูกค้าด้วยเสียง", "ไล่ลูกค้าไปกรอกในกระดาษ"], ans: 1, exp: "การใช้ปุ่มกดทำให้ผู้ใช้รู้สึกว่าทำแบบสอบถามได้ง่ายและเร็ว ไม่น่าเบื่อ" },
+                { id: 44, q: "Context (บริบท) ในการสนทนาของบอทมีความสำคัญอย่างไร?", options: ["ช่วยจำว่าประโยคก่อนหน้าคุยเรื่องอะไร เพื่อคุยต่อได้ลื่นไหล", "ช่วยเปลี่ยนสีธีมของแชท", "ช่วยบล็อกไวรัส", "ไม่มีความสำคัญ"], ans: 0, exp: "เช่น ลูกค้าถาม 'มีสีอะไร' -> บอท 'สีแดง' -> ลูกค้า 'เอาอันนี้' (บอทต้องจำได้ว่าคือสีแดง)" },
+                { id: 45, q: "ถ้าเป้าหมายคือต้องการลดเวลาคนทำงาน แผนผัง Flow ของ Chatbot ควรเน้นที่จุดใด?", options: ["ระบบที่โอนสายหาพนักงานให้เร็วที่สุด", "ระบบที่ตอบคำถาม 80% ที่ถูกถามซ้ำๆ ได้แบบเบ็ดเสร็จ (End-to-End)", "ระบบที่มีลูกเล่นเยอะแต่ใช้งานยาก", "ระบบที่ต้องรอพนักงานกดยืนยันทุกครั้ง"], ans: 1, exp: "บอทควรจัดการงานซ้ำซากให้จบได้ด้วยตัวมันเองโดยไม่ต้องพึ่งคน" }
+            ],
+            4: [
+                { id: 46, q: "ข้อใดคือลักษณะของข้อมูล FAQ ที่ดีสำหรับนำไปสอน Chatbot?", options: ["เป็นคำถามที่ไม่มีใครเคยถาม", "เป็นคำถามที่พบบ่อยและมีคำตอบที่ชัดเจน", "เป็นประโยคยาวๆ เป็นหน้ากระดาษ", "เป็นรหัสผ่านของระบบหลังบ้าน"], ans: 1, exp: "FAQ ต้องมาจากปัญหาจริงที่พบบ่อย (Frequently Asked Questions)" },
+                { id: 47, q: "การเตรียมกลุ่มคำ (Training Phrases) ควรกำหนดอย่างไรให้บอทเข้าใจง่ายขึ้น?", options: ["เตรียมประโยคที่มีความหมายเดียวกันในหลายๆ รูปแบบ", "พิมพ์แค่คำเดียวเท่านั้น", "ใช้ข้อความก๊อปปี้จากวิกิพีเดีย", "ใช้ภาษาที่ไม่มีใครรู้จัก"], ans: 0, exp: "ต้องสอนประโยคหลากหลายรูปแบบ เพราะผู้ใช้แต่ละคนใช้คำพูดไม่เหมือนกัน" },
+                { id: 48, q: "หากคำถามคือ 'ส่งฟรีไหม' คำตอบ (Response) แบบใดเหมาะสมที่สุด?", options: ["'ส่งฟรีเมื่อซื้อครบ 500 บาทขึ้นไปครับ'", "'ส่ง'", "'ไม่บอก'", "'ไปถามไปรษณีย์เอาเอง'"], ans: 0, exp: "คำตอบต้องชัดเจน สุภาพ และให้เงื่อนไขครบถ้วน" },
+                { id: 49, q: "Training Phrases คืออะไรในระบบ NLP Chatbot?", options: ["ประโยคตัวอย่างที่สอนให้ AI รู้ว่าลูกค้าน่าจะพิมพ์มาแบบไหน", "คำตอบที่บอทจะตอบกลับ", "เพลงที่บอทเปิดให้ฟัง", "รหัสผ่านสำหรับการฝึกบอท"], ans: 0, exp: "ประโยคตัวอย่างหลายๆ แบบที่หมายถึง Intent เดียวกัน จะช่วยให้ AI เรียนรู้รูปแบบภาษา" },
+                { id: 50, q: "ข้อใดคือความผิดพลาดในการตั้ง Training Phrases ให้ Intent เรื่อง 'การชำระเงิน'?", options: ["ใส่คำว่า 'จ่ายเงินยังไง', 'โอนเงินบัญชีไหน'", "ใส่คำว่า 'หิวข้าว', 'อยากกินหมูกระทะ'", "ใส่คำว่า 'รับบัตรเครดิตไหม'", "ใส่คำว่า 'สแกนจ่ายได้รึป่าว'"], ans: 1, exp: "การใส่ Training Phrases ที่ไม่เกี่ยวข้องกับ Intent จะทำให้ AI สับสน (Model Confusion)" },
+                { id: 51, q: "คำตอบ (Response) ของบอทควรแนบอะไรเสมอ หากต้องการให้ผู้ใช้ไปหน้าสินค้า?", options: ["รูปสัตว์น่ารัก", "ปุ่ม Call-to-Action (CTA) หรือลิงก์ไปยังหน้าสินค้า", "อีโมจิหน้าโกรธ", "รหัสผ่าน Wi-Fi"], ans: 1, exp: "ปุ่ม Call-to-Action จะกระตุ้นให้ผู้ใช้ตัดสินใจและคลิกไปยังขั้นตอนถัดไปง่ายขึ้น" },
+                { id: 52, q: "ถ้ามีคำถาม FAQ ทั้งหมด 100 ข้อ ควรทำอย่างไรให้บอทเรียนรู้ได้ดีที่สุด?", options: ["รวม 100 ข้อเป็น Intent เดียว", "แยกเป็น Intent ย่อยๆ ตามหมวดหมู่ เช่น หมวดจัดส่ง, หมวดราคา", "ทิ้งไป 99 ข้อ สอนแค่ 1 ข้อ", "ให้แอดมินจำแทน"], ans: 1, exp: "การแยก Intent ตามเจตนาจะทำให้บอทแยกแยะประโยคได้แม่นยำกว่าการยัดรวมกัน" },
+                { id: 53, q: "ในขั้นตอนการ Train บอท ทำไมจึงไม่ควรใช้เพียงประโยคสั้นๆ (เช่น 'ส่ง') อย่างเดียว?", options: ["เพราะทำให้เซิร์ฟเวอร์ร้อน", "เพราะคำว่า 'ส่ง' อาจแปลได้ทั้ง ส่งฟรีไหม, ส่งด่วนไหม, ส่งของหรือยัง ทำให้บอทสับสน", "เพราะไม่สุภาพ", "เพราะผู้ใช้ไม่ชอบพิมพ์สั้น"], ans: 1, exp: "ประโยคสั้นเกินไปจะไม่มีบริบทพอให้ AI แยกแยะ Intent ที่ถูกต้องได้" },
+                { id: 54, q: "ข้อใดคือเทคนิคการจัดการคำที่เขียนได้หลายแบบ เช่น กรุงเทพ, กทม., BKK?", options: ["สร้าง Intent ใหม่ทุกคำ", "ใช้ระบบ Entity Synonyms (คำพ้องความหมาย) เพื่อบอกว่าเป็นสิ่งเดียวกัน", "บอกผู้ใช้ว่าห้ามพิมพ์ตัวย่อ", "ลบคำพวกนี้ทิ้งจากระบบ"], ans: 1, exp: "Entity Synonyms ช่วยยุบรวมคำที่ความหมายเหมือนกันให้เป็นพารามิเตอร์ตัวเดียวกัน" },
+                { id: 55, q: "หากต้องการให้บอทจำชื่อลูกค้าที่ทักเข้ามา ควรใช้ฟีเจอร์ใด?", options: ["Variables / User Profile Parameter", "Rich Menu", "Image Carousel", "Quick Reply"], ans: 0, exp: "การใช้ตัวแปร (Variables) ดึงชื่อผู้ใช้จากแพลตฟอร์ม ทำให้บอททักทายด้วยชื่อลูกค้าได้" },
+                { id: 56, q: "ข้อใดคือการออกแบบ Response ที่ทำให้บทสนทนา 'ไม่เกิดทางตัน' (Dead End)?", options: ["ตอบแค่คำว่า 'ใช่'", "ตอบเสร็จแล้วเงียบไปเลย", "ตอบแล้วจบด้วยคำถามว่า 'มีสิ่งใดให้ช่วยเหลือเพิ่มเติมไหมคะ?'", "ไล่ลูกค้าออกจากแชท"], ans: 2, exp: "การจบด้วยประโยคปลายเปิดหรือให้ตัวเลือก จะดึงลูกค้าให้อยู่ใน Flow ต่อไป" },
+                { id: 57, q: "การทำ FAQ Chatbot ที่ดี แหล่งข้อมูลที่ดีที่สุดในการนำมาสอนบอทคืออะไร?", options: ["หนังสือพิมพ์เมื่อ 10 ปีที่แล้ว", "ประวัติการแชท (Chat Logs) หรือ Log คำถามจริงที่ลูกค้าเคยถามแอดมิน", "นิยายไซไฟ", "เนื้อหาจากวิกิพีเดียแบบสุ่ม"], ans: 1, exp: "ประวัติแชทจริงคือขุมทรัพย์ที่ดีที่สุด เพราะสะท้อนถึงภาษาและความต้องการจริงของลูกค้า" },
+                { id: 58, q: "ถ้าสร้างบอทเสร็จแล้ว แต่ AI ตอบผิดบ่อย (Mismatch Intent) ควรแก้ไขอย่างไร?", options: ["ลบบอททิ้งแล้วทำใหม่", "เข้าไปตรวจสอบ Log และเพิ่ม Training Phrases ที่ถูกต้องเข้าไปสอน AI ใหม่ (Retrain)", "ด่าลูกค้าว่าพิมพ์ไม่รู้เรื่อง", "จ้างคนมาพิมพ์ตอบแทนทั้งหมด"], ans: 1, exp: "การทำบอทต้องมีการบำรุงรักษา (Maintenance) โดยนำคำที่บอทตอบผิดมาสอนมันใหม่เสมอ" },
+                { id: 59, q: "หากต้องการแสดงสินค้า 5 ชิ้นให้ลูกค้าเลือก รูปแบบ Response ชนิดใดเหมาะสมที่สุด?", options: ["ส่งรูป 5 รูปพร้อมกันรัวๆ", "พิมพ์ข้อความเรียงกันยาวๆ", "ใช้ Carousel Message (แบบเลื่อนปัดซ้าย-ขวาได้)", "ใช้ระบบเสียง Voice Message"], ans: 2, exp: "Carousel Message เป็น UI ที่ออกแบบมาให้ลูกค้าเปรียบเทียบหรือเลือกดูสินค้าหลายชิ้นได้ดีที่สุดบนแชท" },
+                { id: 60, q: "เมื่อสอนบอทเสร็จแล้ว สิ่งที่ขาดไม่ได้ก่อนปล่อยให้ลูกค้าใช้จริงคืออะไร?", options: ["การทดสอบระบบ (Testing) ครอบคลุมทุก Intent โดยใช้คำที่ไม่ตรงเป๊ะกับ Training Phrase", "การสวดมนต์ขอพร", "การปิดอินเทอร์เน็ต", "การลบแอดมินทิ้ง"], ans: 0, exp: "Testing สำคัญมากเพื่อตรวจสอบว่า AI เข้าใจเจตนาและตอบโต้ตาม Flow ได้อย่างถูกต้องและไม่มีข้อผิดพลาด" }
+            ]
+        };
+
+        // --- Audio System ---
+        let audioCtx;
+        function initAudio() {
+            if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playSound(type) {
+            if(!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.1);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'hit') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.setValueAtTime(600, now + 0.1);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(100, now + 0.3);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'gameOver') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, now);
+                osc.frequency.linearRampToValueAtTime(50, now + 1);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.linearRampToValueAtTime(0, now + 1);
+                osc.start(now); osc.stop(now + 1);
+            } else if (type === 'stageClear') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.setValueAtTime(500, now + 0.1);
+                osc.frequency.setValueAtTime(600, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            }
+        }
+
+        // --- UI & Screen Management ---
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            if(screenId !== 'start-screen') initAudio();
+        }
+
+        function selectAvatar(index) {
+            playSound('click');
+            document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+            document.querySelectorAll('.char-card')[index].classList.add('selected');
+            state.player.avatarIdx = index;
+        }
+
+        function savePlayerAndProceed() {
+            const id = document.getElementById('player-id').value;
+            const name = document.getElementById('player-name').value;
+            const nickname = document.getElementById('player-nickname').value || name.split(' ')[0];
+            const cls = document.getElementById('player-class').value;
+            
+            if(!id || !name) { alert("กรุณากรอกรหัสและชื่อผู้เล่น"); return; }
+            
+            state.player.id = id;
+            state.player.name = name;
+            state.player.nickname = nickname;
+            state.player.class = cls;
+            state.startTime = new Date();
+            
+            document.getElementById('hud-avatar').innerText = state.avatars[state.player.avatarIdx];
+            playSound('click');
+            
+            saveDataToGoogleSheets('Started');
+            openMainMenu();
+        }
+
+        function openMainMenu() {
+            document.getElementById('menu-player-name').innerText = state.player.name;
+            document.getElementById('menu-player-score').innerText = state.score;
+            
+            const stageBtns = document.getElementById('stage-buttons');
+            stageBtns.innerHTML = '';
+            for(let i=1; i<=state.maxStages; i++) {
+                const btn = document.createElement('button');
+                if(i <= state.unlockedStage) {
+                    btn.className = "btn-3d bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-3 rounded-lg";
+                    btn.innerHTML = `Stage ${i} 🔓`;
+                    btn.onclick = () => startGame(i);
+                } else {
+                    btn.className = "bg-slate-700 text-slate-500 font-bold py-3 rounded-lg cursor-not-allowed";
+                    btn.innerHTML = `Stage ${i} 🔒`;
+                }
+                stageBtns.appendChild(btn);
+            }
+            
+            const inv = document.getElementById('inventory-container');
+            if(state.items.length === 0) {
+                inv.innerHTML = '<span class="text-slate-500 text-xs italic m-auto">ยังไม่มีไอเทม...</span>';
+            } else {
+                inv.innerHTML = state.items.map(it => {
+                    if(it === 'speedBoots') return '<div class="bg-blue-900 border border-blue-500 p-2 rounded-xl text-3xl" title="รองเท้าสปีด (เดินเร็วขึ้น)">👟</div>';
+                    if(it === 'energyShield') return '<div class="bg-green-900 border border-green-500 p-2 rounded-xl text-3xl" title="โล่พลังงาน (+1 หัวใจ)">🛡️</div>';
+                    if(it === 'scoreBonus') return '<div class="bg-yellow-900 border border-yellow-500 p-2 rounded-xl text-3xl" title="การ์ดโบนัส (คูณแต้ม)">🎫</div>';
+                    return '';
+                }).join('');
+            }
+            
+            switchScreen('mainmenu-screen');
+        }
+
+        function grantItemForStage(stg) {
+            let item = null;
+            let icon = '';
+            let desc = '';
+            if(stg === 1 && !state.items.includes('speedBoots')) { item = 'speedBoots'; icon = '👟'; desc = 'ได้รับ "รองเท้าสปีด" (เพิ่มความเร็วการเดิน)'; }
+            if(stg === 2 && !state.items.includes('energyShield')) { item = 'energyShield'; icon = '🛡️'; desc = 'ได้รับ "โล่พลังงาน" (+1 หัวใจถาวร)'; }
+            if(stg === 3 && !state.items.includes('scoreBonus')) { item = 'scoreBonus'; icon = '🎫'; desc = 'ได้รับ "การ์ดโบนัส" (คูณคะแนนพิเศษ)'; }
+            
+            if(item) state.items.push(item);
+            
+            document.getElementById('clear-item-icon').innerText = item ? icon : '🎉';
+            document.getElementById('clear-item-desc').innerText = item ? desc : 'เยี่ยมมาก! คุณเคลียร์ด่านนี้แล้ว';
+        }
+
+        function returnToMainMenu() {
+            playSound('click');
+            document.getElementById('stageclear-modal').style.display = 'none';
+            if(state.currentStage === state.maxStages) {
+                endGame();
+            } else {
+                if(state.unlockedStage <= state.currentStage) {
+                    state.unlockedStage = state.currentStage + 1;
+                }
+                openMainMenu();
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-stage').innerText = `Stage ${state.currentStage} / ${state.maxStages}`;
+            document.getElementById('hud-score').innerText = `PTS: ${state.score}`;
+            
+            let maxH = state.items.includes('energyShield') ? 4 : 3;
+            let currentH = Math.max(0, Math.ceil(state.hearts));
+            document.getElementById('hud-hearts').innerText = '❤️'.repeat(currentH) + '🤍'.repeat(Math.max(0, maxH - currentH));
+            
+            let buffsHtml = '';
+            if(state.items.includes('speedBoots')) buffsHtml += '<span title="Speed Up">👟</span>';
+            if(state.items.includes('energyShield')) buffsHtml += '<span title="Shield">🛡️</span>';
+            if(state.items.includes('scoreBonus')) buffsHtml += '<span title="Score Bonus">🎫</span>';
+            document.getElementById('hud-buffs').innerHTML = buffsHtml;
+        }
+
+        // --- Game Engine ---
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const tileSize = 40; // 10x10 grid on 400x400
+        
+        let keys = { ArrowUp:false, ArrowDown:false, ArrowLeft:false, ArrowRight:false, w:false, a:false, s:false, d:false };
+        
+        // Touch Input logic
+        const touchBtns = { up: document.getElementById('btn-up'), down: document.getElementById('btn-down'), left: document.getElementById('btn-left'), right: document.getElementById('btn-right') };
+        
+        function setupControls() {
+            window.addEventListener('keydown', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; });
+            window.addEventListener('keyup', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
+            
+            const bindTouch = (btn, keyAlias) => {
+                btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyAlias] = true; btn.classList.add('pressed'); });
+                btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyAlias] = false; btn.classList.remove('pressed'); });
+            };
+            bindTouch(touchBtns.up, 'ArrowUp');
+            bindTouch(touchBtns.down, 'ArrowDown');
+            bindTouch(touchBtns.left, 'ArrowLeft');
+            bindTouch(touchBtns.right, 'ArrowRight');
+        }
+        setupControls();
+
+        // 0: floor, 1: wall, 2: trap(static), 3: terminal
+        const stagesMap = [
+            // Stage 1 (Easy) - 4 terminals
+            [
+                [1,1,1,1,1,1,1,1,1,1],
+                [1,4,0,0,0,1,0,3,0,1],
+                [1,1,1,0,0,1,0,1,0,1],
+                [1,0,0,0,2,1,0,1,0,1],
+                [1,0,1,1,1,1,0,3,0,1],
+                [1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,0,1,1,1,1,0,1],
+                [1,3,0,0,2,0,0,1,3,1],
+                [1,0,0,0,0,0,0,0,5,1],
+                [1,1,1,1,1,1,1,1,1,1]
+            ],
+            // Stage 2 - 4 terminals
+            [
+                [1,1,1,1,1,1,1,1,1,1],
+                [1,4,0,2,0,0,1,3,0,1],
+                [1,0,0,2,0,0,1,0,0,1],
+                [1,1,3,1,1,0,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,1],
+                [1,3,1,1,1,1,1,1,0,1],
+                [1,0,0,0,0,0,2,1,0,1],
+                [1,1,1,3,1,0,2,0,0,1],
+                [1,5,0,0,1,0,0,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1]
+            ],
+            // Stage 3 - 4 terminals
+            [
+                [1,1,1,1,1,1,1,1,1,1],
+                [1,4,0,0,0,2,3,1,5,1],
+                [1,1,1,1,0,1,1,1,0,1],
+                [1,3,0,1,0,0,0,2,0,1],
+                [1,0,0,1,1,1,0,1,1,1],
+                [1,0,2,0,0,1,0,0,3,1],
+                [1,1,1,1,0,1,1,1,0,1],
+                [1,0,0,2,0,0,0,0,0,1],
+                [1,0,1,1,1,1,1,1,3,1],
+                [1,1,1,1,1,1,1,1,1,1]
+            ],
+            // Stage 4 - 4 terminals
+            [
+                [1,1,1,1,1,1,1,1,1,1],
+                [1,4,0,1,3,0,1,5,0,1],
+                [1,0,2,1,0,2,1,1,0,1],
+                [1,0,0,0,0,0,0,0,0,1],
+                [1,1,1,0,1,1,1,0,1,1],
+                [1,3,1,0,1,3,1,0,1,1],
+                [1,0,0,0,0,0,0,0,0,1],
+                [1,1,0,1,1,1,0,1,3,1],
+                [1,0,0,2,0,0,2,0,0,1],
+                [1,1,1,1,1,1,1,1,1,1]
+            ]
+        ];
+
+        let player = { x: 40, y: 40, w: 24, h: 24, speed: 3, vx: 0, vy: 0, iframe: 0, blink: false };
+        let grid = [];
+        let terminals = [];
+        let bots = [];
+        let exitTile = null;
+        let animationFrame;
+        let currentQuestions = [];
+        let activeTerminal = null;
+
+        function loadStage(stgIndex) {
+            state.currentStage = stgIndex;
+            
+            // Apply buffs
+            player.speed = state.items.includes('speedBoots') ? 4.5 : 3;
+            state.hearts = state.items.includes('energyShield') ? 4 : 3;
+            state.scoreMultiplier = state.items.includes('scoreBonus') ? 1.5 : 1;
+            
+            state.terminalsClearedInStage = 0;
+            state.gameActive = false;
+            state.reviveUsed = false;
+            updateHUD();
+
+            grid = stagesMap[stgIndex - 1].map(row => [...row]); // copy
+            terminals = [];
+            
+            // Load specific questions for this stage
+            let stageQs = questionBank[stgIndex] || questionBank[1];
+            let shuffledQ = [...stageQs].sort(() => 0.5 - Math.random());
+            
+            for(let r=0; r<10; r++) {
+                for(let c=0; c<10; c++) {
+                    if(grid[r][c] === 4) { // Start
+                        player.x = c * tileSize + (tileSize-player.w)/2;
+                        player.y = r * tileSize + (tileSize-player.h)/2;
+                        grid[r][c] = 0; // turn to floor
+                    }
+                    if(grid[r][c] === 5) {
+                        exitTile = {r, c};
+                    }
+                    if(grid[r][c] === 3) {
+                        let q = shuffledQ.pop();
+                        terminals.push({ r, c, active: true, question: q });
+                    }
+                }
+            }
+            state.terminalsTotalInStage = terminals.length;
+            bots = [];
+            if(stgIndex === 2) {
+                // Horizontal bot (Super Nerfed)
+                bots.push({ x: 3*tileSize, y: 4*tileSize, w:24, h:24, vx: 0.8, vy: 0, minX: 1*tileSize, maxX: 9*tileSize - 24 });
+            }
+            
+            document.getElementById('question-modal').style.display = 'none';
+            document.getElementById('gameover-modal').style.display = 'none';
+            document.getElementById('stageclear-modal').style.display = 'none';
+            
+            // Setup Stage Intro
+            const introModal = document.getElementById('stageintro-modal');
+            const introIcon = document.getElementById('stageintro-icon');
+            const introDesc = document.getElementById('stageintro-desc');
+            
+            document.getElementById('stageintro-title').innerText = `MISSION ${stgIndex}`;
+            if(stgIndex === 1) {
+                introIcon.innerText = '💎';
+                introDesc.innerText = 'วิเคราะห์ประโยชน์ของ Chatbot ในอุตสาหกรรมต่างๆ\n\n🔹 เดินเก็บคริสตัลความรู้และไขรหัสที่ Terminal';
+            } else if(stgIndex === 2) {
+                introIcon.innerText = '🤖';
+                introDesc.innerText = 'วิเคราะห์ผลลัพธ์ที่ Chatbot ตอบสนอง\n\n⚠️ ระวังหุ่นยนต์ลาดตระเวน! อย่าให้โดนตัวพวกมัน';
+            } else if(stgIndex === 3) {
+                introIcon.innerText = '⚙️';
+                introDesc.innerText = 'กำหนดแนวทางการออกแบบ Chatbot\n\n🔴 ระวังกับดักเลเซอร์! คอยจับจังหวะเปิด-ปิดให้ดี';
+            } else if(stgIndex === 4) {
+                introIcon.innerText = '🧩';
+                introDesc.innerText = 'เตรียมข้อมูล FAQ สำหรับสอน Chatbot\n\n🔹 เก็บรวบรวมชิ้นส่วน Platform ให้ครบ';
+            }
+            introModal.style.display = 'flex';
+            
+            if(!animationFrame) {
+                gameLoop();
+            }
+        }
+
+        function startStagePlay() {
+            playSound('click');
+            document.getElementById('stageintro-modal').style.display = 'none';
+            state.gameActive = true;
+        }
+
+        function startGame(stg) {
+            switchScreen('game-screen');
+            loadStage(stg);
+        }
+
+        function restartStage() {
+            playSound('click');
+            loadStage(state.currentStage);
+        }
+
+        function nextStage() {
+            playSound('click');
+            if(state.currentStage < state.maxStages) {
+                loadStage(state.currentStage + 1);
+            } else {
+                endGame();
+            }
+        }
+
+        // Rect collision
+        function isColliding(nx, ny) {
+            // Box collision points
+            const points = [
+                {x: nx, y: ny}, {x: nx+player.w, y: ny},
+                {x: nx, y: ny+player.h}, {x: nx+player.w, y: ny+player.h}
+            ];
+            
+            for(let p of points) {
+                let c = Math.floor(p.x / tileSize);
+                let r = Math.floor(p.y / tileSize);
+                if(r < 0 || r >= 10 || c < 0 || c >= 10) return true; // bounds
+                if(grid[r][c] === 1) return true; // wall
+            }
+            return false;
+        }
+
+        function checkTrapsAndTerminals() {
+            // Check bounding box overlaps
+            let startC = Math.floor(player.x / tileSize);
+            let endC = Math.floor((player.x + player.w - 1) / tileSize);
+            let startR = Math.floor(player.y / tileSize);
+            let endR = Math.floor((player.y + player.h - 1) / tileSize);
+
+            for (let r = startR; r <= endR; r++) {
+                for (let c = startC; c <= endC; c++) {
+                    if (r < 0 || r >= 10 || c < 0 || c >= 10) continue;
+                    
+                    // Trap collision
+                    if (grid[r][c] === 2 && player.iframe <= 0) {
+                        // In Stage 3, lasers toggle every 1.5s
+                        let isTrapActive = true;
+                        if(state.currentStage === 3) {
+                            if(Date.now() % 3000 < 1500) isTrapActive = false;
+                        }
+                        if(isTrapActive) {
+                            takeDamage(1);
+                        }
+                    }
+                    
+                    // Exit collision
+                    if (exitTile && r === exitTile.r && c === exitTile.c) {
+                        if (state.terminalsClearedInStage >= state.terminalsTotalInStage && state.gameActive) {
+                            state.gameActive = false;
+                            playSound('stageClear');
+                            grantItemForStage(state.currentStage);
+                            document.getElementById('stageclear-modal').style.display = 'flex';
+                        }
+                    }
+
+                    // Terminal collision
+                    for (let i = 0; i < terminals.length; i++) {
+                        let t = terminals[i];
+                        if (t.active && r === t.r && c === t.c && state.gameActive) {
+                            t.active = false; // Trigger once
+                            openQuestion(t);
+                        }
+                    }
+                }
+            }
+        }
+
+        function takeDamage(amount) {
+            if(player.iframe > 0) return;
+            state.hearts -= amount;
+            playSound('hit');
+            player.iframe = 60; // 1 second invulnerability
+            updateHUD();
+            
+            if(state.hearts <= 0) {
+                state.gameActive = false;
+                if(!state.reviveUsed) {
+                    openReviveQuestion();
+                } else {
+                    playSound('gameOver');
+                    document.getElementById('gameover-modal').style.display = 'flex';
+                }
+            }
+        }
+
+        function openReviveQuestion() {
+            state.reviveUsed = true;
+            // Pick a random question from any stage for revive
+            const allQs = [...questionBank[1], ...questionBank[2], ...questionBank[3], ...questionBank[4]];
+            const q = allQs[Math.floor(Math.random() * allQs.length)];
+            
+            document.getElementById('revive-q-text').innerText = q.q;
+            const optsContainer = document.getElementById('revive-q-options');
+            optsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white font-bold py-2 px-4 rounded text-left transition text-sm";
+                btn.innerText = `${idx+1}. ${opt}`;
+                btn.onclick = () => answerRevive(idx, q.ans, btn);
+                optsContainer.appendChild(btn);
+            });
+            
+            document.getElementById('revive-modal').style.display = 'flex';
+        }
+        
+        function answerRevive(selected, correct, btn) {
+            const optsContainer = document.getElementById('revive-q-options');
+            Array.from(optsContainer.children).forEach(b => b.disabled = true);
+            
+            if(selected === correct) {
+                btn.classList.replace('bg-slate-700', 'bg-green-600');
+                playSound('correct');
+                setTimeout(() => {
+                    document.getElementById('revive-modal').style.display = 'none';
+                    state.hearts = 1;
+                    player.iframe = 120; // 2 seconds safety
+                    updateHUD();
+                    state.gameActive = true;
+                    if(!animationFrame) gameLoop();
+                }, 1000);
+            } else {
+                btn.classList.replace('bg-slate-700', 'bg-red-600');
+                optsContainer.children[correct].classList.replace('bg-slate-700', 'bg-green-600');
+                playSound('wrong');
+                setTimeout(() => {
+                    document.getElementById('revive-modal').style.display = 'none';
+                    failRevive();
+                }, 1500);
+            }
+        }
+        
+        function failRevive() {
+            document.getElementById('revive-modal').style.display = 'none';
+            playSound('gameOver');
+            document.getElementById('gameover-modal').style.display = 'flex';
+        }
+
+        function openQuestion(terminal) {
+            state.gameActive = false;
+            activeTerminal = terminal;
+            const q = terminal.question;
+            
+            document.getElementById('q-text').innerText = q.q;
+            const optsContainer = document.getElementById('q-options');
+            optsContainer.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full bg-slate-700 hover:bg-slate-600 border border-slate-500 text-white font-bold py-2 px-4 rounded text-left transition text-sm";
+                btn.innerText = `${idx+1}. ${opt}`;
+                btn.onclick = () => answerQuestion(idx, q.ans, q.exp, btn);
+                optsContainer.appendChild(btn);
+            });
+            
+            document.getElementById('question-modal').style.display = 'flex';
+            playSound('click');
+        }
+
+        function answerQuestion(selected, correct, exp, btn) {
+            state.maxScore += 10;
+            const optsContainer = document.getElementById('q-options');
+            // Disable all
+            Array.from(optsContainer.children).forEach(b => b.disabled = true);
+            
+            state.terminalsClearedInStage++; // Increment regardless of correct/wrong
+
+            if(selected === correct) {
+                btn.classList.replace('bg-slate-700', 'bg-green-600');
+                playSound('correct');
+                state.score += (10 * state.scoreMultiplier);
+                state.correctAns++;
+            } else {
+                btn.classList.replace('bg-slate-700', 'bg-red-600');
+                // Highlight correct
+                optsContainer.children[correct].classList.replace('bg-slate-700', 'bg-green-600');
+                playSound('wrong');
+                state.wrongAns++;
+                takeDamage(1); // Penalty
+            }
+            
+            updateHUD();
+            
+            // Show explanation
+            const expDiv = document.createElement('div');
+            expDiv.className = "mt-4 p-2 bg-slate-800 border border-cyan-500 rounded text-xs text-cyan-200 text-left";
+            expDiv.innerHTML = `<b>อธิบาย:</b> ${exp}`;
+            optsContainer.appendChild(expDiv);
+            
+            // Next button
+            const nextBtn = document.createElement('button');
+            nextBtn.className = "mt-4 btn-3d w-full bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 rounded";
+            nextBtn.innerText = state.hearts > 0 ? "ลุยต่อ!" : "ตกลง";
+            nextBtn.onclick = () => {
+                document.getElementById('question-modal').style.display = 'none';
+                if(state.hearts > 0) {
+                    state.gameActive = true;
+                    // Bump player slightly off terminal to avoid re-trigger instantly (though active=false handles it)
+                    player.y += 2; 
+                }
+            };
+            optsContainer.appendChild(nextBtn);
+        }
+
+        function update() {
+            if(!state.gameActive) return;
+            
+            let dx = 0; let dy = 0;
+            if(keys.ArrowUp || keys.w) dy = -player.speed;
+            if(keys.ArrowDown || keys.s) dy = player.speed;
+            if(keys.ArrowLeft || keys.a) dx = -player.speed;
+            if(keys.ArrowRight || keys.d) dx = player.speed;
+
+            // Normalize diagonal
+            if(dx !== 0 && dy !== 0) {
+                dx *= 0.707; dy *= 0.707;
+            }
+
+            // Move X
+            if(dx !== 0 && !isColliding(player.x + dx, player.y)) player.x += dx;
+            // Move Y
+            if(dy !== 0 && !isColliding(player.x, player.y + dy)) player.y += dy;
+            
+            checkTrapsAndTerminals();
+            
+            // Move bots and check collision
+            bots.forEach(b => {
+                b.x += b.vx;
+                b.y += b.vy;
+                if(b.vx > 0 && b.x > b.maxX) { b.x = b.maxX; b.vx *= -1; }
+                if(b.vx < 0 && b.x < b.minX) { b.x = b.minX; b.vx *= -1; }
+                if(b.vy > 0 && b.y > b.maxY) { b.y = b.maxY; b.vy *= -1; }
+                if(b.vy < 0 && b.y < b.minY) { b.y = b.minY; b.vy *= -1; }
+                
+                // Collision with player
+                if(player.iframe <= 0) {
+                    if (player.x < b.x + b.w && player.x + player.w > b.x &&
+                        player.y < b.y + b.h && player.y + player.h > b.y) {
+                        takeDamage(1);
+                    }
+                }
+            });
+            
+            if(player.iframe > 0) {
+                player.iframe--;
+                if(player.iframe % 10 === 0) player.blink = !player.blink;
+            } else {
+                player.blink = false;
+            }
+        }
+
+        function draw() {
+            // Background
+            ctx.fillStyle = '#020617';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid Map
+            for(let r=0; r<10; r++) {
+                for(let c=0; c<10; c++) {
+                    let tile = grid[r][c];
+                    let tx = c * tileSize;
+                    let ty = r * tileSize;
+                    
+                    if(tile === 1) { // Wall
+                        ctx.fillStyle = '#1e1b4b'; // dark purple
+                        ctx.fillRect(tx, ty, tileSize, tileSize);
+                        ctx.strokeStyle = '#7c3aed';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(tx+2, ty+2, tileSize-4, tileSize-4);
+                    } else if (tile === 2) { // Trap
+                        let trapActive = true;
+                        if(state.currentStage === 3) {
+                            trapActive = (Date.now() % 3000 >= 1500);
+                        }
+                        
+                        if(trapActive) {
+                            ctx.fillStyle = (Date.now() % 500 < 250) ? '#7f1d1d' : '#450a0a';
+                            ctx.fillRect(tx+4, ty+4, tileSize-8, tileSize-8);
+                            ctx.fillStyle = '#ef4444';
+                            ctx.fillText('⚡', tx+10, ty+25);
+                        } else {
+                            // Inactive trap (Stage 3)
+                            ctx.fillStyle = '#1e293b'; // off color
+                            ctx.fillRect(tx+4, ty+4, tileSize-8, tileSize-8);
+                        }
+                    } else if (tile === 0 || tile === 3 || tile === 5) { // Floor base
+                        ctx.strokeStyle = '#0f172a';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(tx, ty, tileSize, tileSize);
+                    }
+                }
+            }
+            
+            // Draw Terminals
+            terminals.forEach(t => {
+                let tx = t.c * tileSize;
+                let ty = t.r * tileSize;
+                ctx.fillStyle = t.active ? '#0891b2' : '#334155'; // Cyan if active, gray if done
+                ctx.fillRect(tx+5, ty+5, tileSize-10, tileSize-10);
+                ctx.fillStyle = '#fff';
+                ctx.font = '16px Inter';
+                
+                let icon = '💻';
+                if(state.currentStage === 1) icon = '💎';
+                else if(state.currentStage === 4) icon = '🧩';
+                
+                ctx.fillText(icon, tx+10, ty+25);
+            });
+            
+            // Draw Bots
+            bots.forEach(b => {
+                ctx.fillStyle = '#991b1b'; // Red robot body
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.fillStyle = '#fff';
+                ctx.font = '16px Arial';
+                ctx.fillText('🤖', b.x - 2, b.y + 18);
+            });
+
+            // Draw Exit
+            if(exitTile) {
+                let tx = exitTile.c * tileSize;
+                let ty = exitTile.r * tileSize;
+                if(state.terminalsClearedInStage >= state.terminalsTotalInStage) {
+                    ctx.fillStyle = (Date.now() % 400 < 200) ? '#10b981' : '#059669'; // Green Portal
+                } else {
+                    ctx.fillStyle = '#475569'; // Locked portal
+                }
+                ctx.beginPath();
+                ctx.arc(tx+tileSize/2, ty+tileSize/2, tileSize/2 - 4, 0, Math.PI*2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.fillText('🚪', tx+10, ty+25);
+            }
+
+            // Draw Player
+            if(!player.blink) {
+                ctx.font = '22px Arial';
+                ctx.fillText(state.avatars[state.player.avatarIdx], player.x - 2, player.y + 20);
+            }
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            animationFrame = requestAnimationFrame(gameLoop);
+        }
+
+        // --- Game End & Data Save ---
+        function endGame() {
+            state.gameActive = false;
+            state.endTime = new Date();
+            cancelAnimationFrame(animationFrame);
+            
+            // Calc stats
+            const timeSpentSec = Math.floor((state.endTime - state.startTime) / 1000);
+            const percent = state.maxScore > 0 ? (state.score / state.maxScore) * 100 : 0;
+            
+            let badge = "Novice Promptor";
+            let bIcon = "🥉";
+            let suggestion = "คุณยังต้องฝึกฝนเพิ่มเติม ลองกลับไปทบทวนพื้นฐาน Chatbot อีกครั้งนะ!";
+            if(percent >= 80) { 
+                badge = "Chatbot Master"; bIcon = "🏆"; 
+                suggestion = "ยอดเยี่ยมมาก! คุณมีความเข้าใจในการออกแบบ Chatbot อย่างลึกซึ้ง สามารถนำไปประยุกต์ใช้งานจริงได้เลย!";
+            } else if (percent >= 60) { 
+                badge = "AI Architect"; bIcon = "🥈"; 
+                suggestion = "เก่งมาก! คุณมีพื้นฐานที่ดี ลองเสริมเทคนิคการออกแบบ Flow การสนทนาอีกนิดจะสมบูรณ์แบบเลย!";
+            }
+            
+            document.getElementById('sum-name').innerText = state.player.name;
+            document.getElementById('sum-score').innerText = `${state.score} / ${state.maxScore}`;
+            document.getElementById('sum-percent').innerText = `${percent.toFixed(2)}%`;
+            document.getElementById('sum-correct').innerText = `ถูก ${state.correctAns} / ผิด ${state.wrongAns}`;
+            document.getElementById('sum-time').innerText = `${timeSpentSec} วินาที`;
+            document.getElementById('badge-title').innerText = badge;
+            document.getElementById('badge-icon').innerText = bIcon;
+            document.getElementById('sum-suggestion').innerText = suggestion;
+            
+            state.badges = badge;
+            state.timeSpent = timeSpentSec;
+            state.gameStatus = percent >= 70 ? "Passed" : "Failed";
+            
+            switchScreen('summary-screen');
+            playSound('stageClear');
+        }
+
+        function saveDataToGoogleSheets(customStatus = null) {
+            const btn = document.getElementById('save-btn');
+            const statusText = document.getElementById('save-status');
+            
+            if(btn) {
+                btn.disabled = true;
+                btn.innerText = "กำลังบันทึก...";
+            }
+            
+            const payload = {
+                playerId: state.player.id,
+                playerName: state.player.name,
+                playerClass: state.player.class,
+                startTime: state.startTime ? state.startTime.toLocaleString('th-TH') : '',
+                endTime: state.endTime ? state.endTime.toLocaleString('th-TH') : '',
+                totalScore: state.score,
+                maxScore: state.maxScore,
+                correctAnswers: state.correctAns,
+                wrongAnswers: state.wrongAns,
+                timeSpent: state.timeSpent || 0,
+                stagesCleared: state.currentStage,
+                badges: state.badges || '',
+                gameStatus: customStatus || state.gameStatus,
+                sessionDuration: state.timeSpent ? `${Math.floor(state.timeSpent/60)} นาที ${state.timeSpent%60} วินาที` : '0 นาที 0 วินาที'
+            };
+
+            fetch(GOOGLE_APP_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === "success" || data.result === "success") {
+                    if(statusText) {
+                        statusText.innerText = "บันทึกข้อมูลสำเร็จ! ✅";
+                        statusText.className = "text-xs text-green-400 mb-3 h-4";
+                    }
+                    if(btn) btn.innerText = "บันทึกแล้ว";
+                } else {
+                    throw new Error(data.message || "Failed to save");
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if(statusText) {
+                    statusText.innerText = "เกิดข้อผิดพลาดในการบันทึก ❌";
+                    statusText.className = "text-xs text-red-400 mb-3 h-4";
+                }
+                if(btn) {
+                    btn.disabled = false;
+                    btn.innerText = "ลองบันทึกใหม่";
+                }
+            });
+        }
+
+    </script>
+</body>
+</html>
